@@ -253,7 +253,14 @@ notes_path_excluded() {
 
 # Convert an exclude pattern into the .gitignore negation line(s) that re-include
 # the matching path(s) in the MAIN branch (which blanket-ignores *.md under the
-# gitignore method). Directory subtrees must use /** so nested markdown is kept.
+# gitignore method).
+#
+# The blanket rule only ignores markdown, so a directory exception must only
+# re-include markdown: "!dir/**/*.md", never "!dir/**". The broad form also
+# matches the directories below dir, and a negated directory cancels every
+# earlier rule that ignored it -- "!ios/**" brings back ios/Pods/ and ios/build/,
+# "!vendor/**" brings back vendor/bundle/. ("**/" matches zero or more
+# directories, so "!dir/**/*.md" covers dir/a.md as well as dir/x/y/a.md.)
 # Prints one or more "!..." lines on stdout.
 to_gitignore_negation() {
     local pattern
@@ -261,13 +268,17 @@ to_gitignore_negation() {
     [ -n "$pattern" ] || return 0
 
     if [[ "$pattern" == *'/**' ]]; then
-        printf '!%s\n' "$pattern"
+        printf '!%s/*.md\n' "$pattern"              # docs/x/** -> !docs/x/**/*.md
     elif [[ "$pattern" == */ ]]; then
-        printf '!%s**\n' "$pattern"                 # docs/x/ -> !docs/x/**
+        printf '!%s**/*.md\n' "$pattern"            # docs/x/  -> !docs/x/**/*.md
     elif [[ "$pattern" == */* && "$pattern" != *[*?\[]* ]]; then
-        # Bare path with a slash, no glob: cover both file and subtree forms.
-        printf '!%s\n' "$pattern"
-        printf '!%s/**\n' "$pattern"
+        # Bare path with a slash, no glob: a markdown file is re-included as-is,
+        # anything else is a directory and gets the markdown-only subtree form.
+        if [[ "$pattern" == *.md ]]; then
+            printf '!%s\n' "$pattern"
+        else
+            printf '!%s/**/*.md\n' "$pattern"
+        fi
     else
         printf '!%s\n' "$pattern"                   # basename or glob: as-is
     fi
