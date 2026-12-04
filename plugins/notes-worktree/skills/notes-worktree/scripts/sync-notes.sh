@@ -615,8 +615,8 @@ else
             echo "!/README.md"
 
             # Add exclusion patterns as exceptions (kept in main branch).
-            # Directory subtrees are normalized to "!dir/**" so nested markdown
-            # is re-included under the blanket "*.md" ignore.
+            # Directory subtrees are normalized to "!dir/**/*.md": only markdown
+            # is re-included, so other ignore rules under dir keep working.
             if [ -n "$EXCLUDE_PATTERNS" ]; then
                 IFS=',' read -ra PATTERNS <<< "$EXCLUDE_PATTERNS"
                 for pattern in "${PATTERNS[@]}"; do
